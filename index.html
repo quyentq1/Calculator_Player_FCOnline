@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công Cụ Tính Chỉ Số Cầu Thủ</title>
+    <!-- Sử dụng Tailwind CSS để giao diện đẹp và hiện đại hơn -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Tùy chỉnh font chữ và màu sắc cho phù hợp với chủ đề bóng đá */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Nền tối */
+            color: #e2e8f0; /* Chữ sáng */
+        }
+        .card {
+            background-color: #2d3748;
+            border: 1px solid #4a5568;
+        }
+        .form-select, .form-input {
+            background-color: #4a5568;
+            border-color: #718096;
+            color: #e2e8f0;
+        }
+        .btn-primary {
+            background-color: #2b6cb0;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #2c5282;
+        }
+        .result-display {
+            background-color: #1a202c;
+            border: 1px dashed #4a5568;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="card w-full max-w-4xl p-6 md:p-8 rounded-xl shadow-lg">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white">Công Cụ Tính Chỉ Số Cầu Thủ</h1>
+            <p class="text-gray-400 mt-2">Chọn vị trí và nhập chỉ số để tính điểm tổng</p>
+        </div>
+
+        <!-- Vùng chọn vị trí -->
+        <div class="mb-6">
+            <label for="position-select" class="block mb-2 text-sm font-medium text-gray-300">Chọn vị trí:</label>
+            <select id="position-select" class="form-select block w-full p-3 rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <!-- Các vị trí sẽ được thêm vào bằng JavaScript -->
+            </select>
+        </div>
+
+        <!-- Vùng nhập chỉ số -->
+        <div id="stats-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+            <!-- Các ô nhập chỉ số sẽ được tạo tự động ở đây -->
+        </div>
+
+        <!-- Nút tính toán và kết quả -->
+        <div class="text-center">
+            <button id="calculate-btn" class="btn-primary text-white font-bold py-3 px-8 rounded-lg text-lg w-full md:w-auto">
+                Tính Toán
+            </button>
+            <div class="mt-8 result-display p-6 rounded-lg">
+                <h2 class="text-xl font-semibold text-gray-300">Chỉ Số Tổng Cộng</h2>
+                <p id="result" class="text-4xl md:text-5xl font-bold text-green-400 mt-2">0</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Dữ liệu trích xuất từ file Excel của bạn
+            const playerData = {
+                "ST": [
+                    { name: "Dứt điểm", weight: 18 }, { name: "Chọn vị trí", weight: 13 }, { name: "Giữ bóng", weight: 10 },
+                    { name: "Lực sút", weight: 10 }, { name: "Đánh đầu", weight: 10 }, { name: "Phản ứng", weight: 8 },
+                    { name: "Rê bóng", weight: 7 }, { name: "Tăng tốc", weight: 7 }, { name: "Tốc độ", weight: 6 },
+                    { name: "Sức mạnh", weight: 5 }, { name: "Sút xa", weight: 4 }, { name: "Chuyền ngắn", weight: 2 }
+                ],
+                "CF": [
+                    { name: "Dứt điểm", weight: 15 }, { name: "Chọn vị trí", weight: 13 }, { name: "Giữ bóng", weight: 13 },
+                    { name: "Rê bóng", weight: 11 }, { name: "Tăng tốc", weight: 9 }, { name: "Phản ứng", weight: 8 },
+                    { name: "Chuyền ngắn", weight: 8 }, { name: "Tốc độ", weight: 7 }, { name: "Lực sút", weight: 7 },
+                    { name: "Tầm nhìn", weight: 5 }, { name: "Sút xa", weight: 2 }, { name: "Đánh đầu", weight: 2 }
+                ],
+                "LW/RW": [
+                    { name: "Rê bóng", weight: 14 }, { name: "Tăng tốc", weight: 13 }, { name: "Tốc độ", weight: 12 },
+                    { name: "Giữ bóng", weight: 11 }, { name: "Dứt điểm", weight: 10 }, { name: "Tạt bóng", weight: 10 },
+                    { name: "Chọn vị trí", weight: 9 }, { name: "Chuyền ngắn", weight: 9 }, { name: "Phản ứng", weight: 7 },
+                    { name: "Tầm nhìn", weight: 6 }, { name: "Sút xa", weight: 4 }, { name: "Thể lực", weight: 4 }
+                ],
+                "CAM": [
+                    { name: "Chuyền ngắn", weight: 13 }, { name: "Giữ bóng", weight: 13 }, { name: "Rê bóng", weight: 13 },
+                    { name: "Tầm nhìn", weight: 11 }, { name: "Dứt điểm", weight: 10 }, { name: "Chuyền dài", weight: 10 },
+                    { name: "Chọn vị trí", weight: 9 }, { name: "Phản ứng", weight: 8 }, { name: "Sút xa", weight: 5 },
+                    { name: "Tăng tốc", weight: 4 }, { name: "Tốc độ", weight: 3 }, { name: "Khéo léo", weight: 3 }
+                ],
+                "CM": [
+                    { name: "Chuyền ngắn", weight: 14 }, { name: "Chuyền dài", weight: 13 }, { name: "Giữ bóng", weight: 12 },
+                    { name: "Tầm nhìn", weight: 11 }, { name: "Rê bóng", weight: 9 }, { name: "Lấy bóng", weight: 8 },
+                    { name: "Cắt bóng", weight: 7 }, { name: "Dứt điểm", weight: 6 }, { name: "Sút xa", weight: 6 },
+                    { name: "Phản ứng", weight: 5 }, { name: "Thể lực", weight: 5 }, { name: "Lực sút", weight: 4 }
+                ],
+                "CDM": [
+                    { name: "Cắt bóng", weight: 14 }, { name: "Lấy bóng", weight: 13 }, { name: "Kèm người", weight: 11 },
+                    { name: "Chuyền ngắn", weight: 11 }, { name: "Giữ bóng", weight: 10 }, { name: "Chuyền dài", weight: 10 },
+                    { name: "Quyết đoán", weight: 9 }, { name: "Sức mạnh", weight: 8 }, { name: "Phản ứng", weight: 7 },
+                    { name: "Xoạc bóng", weight: 5 }, { name: "Tầm nhìn", weight: 4 }, { name: "Đánh đầu", weight: 4 }
+                ],
+                "LB/RB": [
+                    { name: "Xoạc bóng", weight: 14 }, { name: "Cắt bóng", weight: 12 }, { name: "Lấy bóng", weight: 11 },
+                    { name: "Tạt bóng", weight: 9 }, { name: "Thể lực", weight: 8 }, { name: "Phản ứng", weight: 8 },
+                    { name: "Kèm người", weight: 8 }, { name: "Tốc độ", weight: 7 }, { name: "Tăng tốc", weight: 7 },
+                    { name: "Rê bóng", weight: 6 }, { name: "Quyết đoán", weight: 5 }, { name: "Giữ bóng", weight: 4 }
+                ],
+                "LWB/RWB": [
+                    { name: "Cắt bóng", weight: 12 }, { name: "Tạt bóng", weight: 12 }, { name: "Xoạc bóng", weight: 11 },
+                    { name: "Chuyền ngắn", weight: 10 }, { name: "Thể lực", weight: 10 }, { name: "Lấy bóng", weight: 8 },
+                    { name: "Giữ bóng", weight: 8 }, { name: "Tốc độ", weight: 8 }, { name: "Tăng tốc", weight: 8 },
+                    { name: "Rê bóng", weight: 7 }, { name: "Phản ứng", weight: 6 }, { name: "Tầm nhìn", weight: 5 }
+                ],
+                "CB": [
+                    { name: "Kèm người", weight: 17 }, { name: "Cắt bóng", weight: 14 }, { name: "Lấy bóng", weight: 13 },
+                    { name: "Xoạc bóng", weight: 10 }, { name: "Đánh đầu", weight: 10 }, { name: "Sức mạnh", weight: 10 },
+                    { name: "Quyết đoán", weight: 7 }, { name: "Phản ứng", weight: 5 }, { name: "Thể lực", weight: 5 },
+                    { name: "Chuyền ngắn", weight: 4 }, { name: "Nhảy", weight: 4 }
+                ],
+                "GK": [
+                    { name: "TM đổ người", weight: 21 }, { name: "TM bắt bóng", weight: 21 }, { name: "TM chọn vị trí", weight: 21 },
+                    { name: "TM phản xạ", weight: 21 }, { name: "Phản ứng", weight: 11 }, { name: "TM phát bóng", weight: 5 }
+                ]
+            };
+
+            const positionSelect = document.getElementById('position-select');
+            const statsContainer = document.getElementById('stats-container');
+            const calculateBtn = document.getElementById('calculate-btn');
+            const resultDisplay = document.getElementById('result');
+
+            // Hàm tạo các ô nhập chỉ số dựa trên vị trí được chọn
+            function generateInputs(position) {
+                statsContainer.innerHTML = '';
+                const attributes = playerData[position];
+                if (!attributes) return;
+
+                attributes.forEach(attr => {
+                    const inputGroup = `
+                        <div class="flex flex-col">
+                            <label class="mb-1 text-xs font-medium text-gray-400">${attr.name} (x${attr.weight})</label>
+                            <input type="number"
+                                   min="0"
+                                   data-weight="${attr.weight}"
+                                   placeholder="0"
+                                   class="form-input w-full p-2 rounded-md border text-center">
+                        </div>
+                    `;
+                    statsContainer.innerHTML += inputGroup;
+                });
+            }
+
+            // Hàm tính toán tổng chỉ số
+            function calculateScore() {
+                const inputs = statsContainer.querySelectorAll('input[type="number"]');
+                let totalScore = 0;
+                inputs.forEach(input => {
+                    const value = parseInt(input.value) || 0;
+                    const weight = parseInt(input.dataset.weight);
+                    totalScore += value * weight;
+                });
+                // Hiển thị kết quả với định dạng dễ đọc
+                resultDisplay.textContent = totalScore.toLocaleString('vi-VN');
+            }
+
+            // Khởi tạo danh sách vị trí và các ô nhập liệu ban đầu
+            Object.keys(playerData).forEach(position => {
+                const option = document.createElement('option');
+                option.value = position;
+                option.textContent = position;
+                positionSelect.appendChild(option);
+            });
+
+            // Gắn sự kiện
+            positionSelect.addEventListener('change', (e) => {
+                 generateInputs(e.target.value);
+                 calculateScore(); // Tự động tính lại khi đổi vị trí nếu muốn
+            });
+            calculateBtn.addEventListener('click', calculateScore);
+            
+            // Xử lý việc nhập liệu tự động tính toán lại
+            statsContainer.addEventListener('input', calculateScore);
+
+
+            // Tạo các ô nhập cho vị trí mặc định khi tải trang
+            generateInputs(positionSelect.value);
+        });
+    </script>
+</body>
+</html>
